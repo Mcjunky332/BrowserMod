@@ -1,0 +1,97 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+repositories {
+	mavenCentral()
+	maven { url = "https://libraries.minecraft.net/" }
+	maven { url = "https://keksuccino.github.io/maven/" }
+	maven {
+		name = "Terraformers"
+		url = "https://maven.terraformersmc.com/"
+	}
+}
+
+
+fabricApi {
+	configureDataGeneration {
+		client = true
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Rinku (Nachfolger von MCEF) - Version anpassen falls du eine andere nutzt
+	implementation "de.keksuccino:rinku-fabric:${project.rinku_version}"
+	// Alternative falls keksuccino.github.io nicht erreichbar ist:
+	// implementation "maven.modrinth:rinku:${project.rinku_version}-fabric"  (+ maven { url = "https://api.modrinth.com/maven" } in repositories)
+	implementation("com.terraformersmc:modmenu:${project.modmenu_version}")
+}
+
+// Workaround: Gradle findet org.lwjgl:*:<ver>-mojang-... nicht auf Maven Central.
+// Wir fragen stattdessen die normale LWJGL-Version ab (Teil vor "-mojang").
+// Falls es immer noch scheitert, diesen Block wieder entfernen und Fehler melden.
+configurations.configureEach {
+	resolutionStrategy.eachDependency { details ->
+		if (details.requested.group == 'org.lwjgl' && details.requested.version.contains('-mojang')) {
+			details.useVersion(details.requested.version.split('-mojang')[0])
+		}
+	}
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": inputs.properties.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	inputs.property "projectName", project.name
+
+	from("LICENSE") {
+		rename { "${it}_${project.name}"}
+	}
+}
+
+// configure the maven publication
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	repositories {
+		// Add repositories to publish to here.
+		// Notice: This block does NOT have the same function as the block in the top level.
+		// The repositories here will be used for publishing your artifact, not for
+		// retrieving dependencies.
+	}
+}
