@@ -14,7 +14,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -43,11 +43,13 @@ public abstract class MixinScreen {
    private static boolean configLoaded = false;
 
    @Inject(
-      method = {"extractRenderState"},
-      at = {@At("TAIL")}
+           method = {"extractRenderState"},
+           at = {@At("TAIL")}
    )
-   private void renderPipOnTop(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+   private void renderPipOnTop(GuiGraphicsExtractor graphics, CallbackInfo ci) {
       Minecraft mc = Minecraft.getInstance();
+      int mouseX = graphics.mouseX();
+      int mouseY = graphics.mouseY();
       if (!configLoaded) {
          this.loadPipConfig();
          configLoaded = true;
@@ -58,19 +60,19 @@ public abstract class MixinScreen {
             return;
          }
 
-         boolean leftMouseDown = mc.mouseHandler.isLeftPressed();
+         boolean leftMouseDown = BrowserScreen.leftMouseDown;
          boolean isMouseOver = mouseX >= BrowserScreen.pipX
-            && mouseX <= BrowserScreen.pipX + BrowserScreen.pipW
-            && mouseY >= BrowserScreen.pipY
-            && mouseY <= BrowserScreen.pipY + BrowserScreen.pipH;
+                 && mouseX <= BrowserScreen.pipX + BrowserScreen.pipW
+                 && mouseY >= BrowserScreen.pipY
+                 && mouseY <= BrowserScreen.pipY + BrowserScreen.pipH;
          if (isMouseOver) {
             Component pipKey = this.getMapping("key.browsermodmcef.toggle_pip");
             Component browserKey = this.getMapping("key.browsermodmcef.toggle_browser");
             MutableComponent infoText = Component.literal("Press ")
-               .append(pipKey.copy().withStyle(ChatFormatting.YELLOW))
-               .append(" to show and hide PIP and press ")
-               .append(browserKey.copy().withStyle(ChatFormatting.YELLOW))
-               .append(" to open Browser in Fullscreen to interact");
+                    .append(pipKey.copy().withStyle(ChatFormatting.YELLOW))
+                    .append(" to show and hide PIP and press ")
+                    .append(browserKey.copy().withStyle(ChatFormatting.YELLOW))
+                    .append(" to open Browser in Fullscreen to interact");
             int screenWidth = mc.getWindow().getGuiScaledWidth();
             int screenHeight = mc.getWindow().getGuiScaledHeight();
             int textWidth = mc.font.width(infoText);
@@ -114,19 +116,19 @@ public abstract class MixinScreen {
          if (tab != null && tab.browser != null && tab.browser.isTextureReady()) {
             int color = BrowserScreen.pipInteracting ? -16711936 : -1;
             graphics.fill(
-               BrowserScreen.pipX - 1, BrowserScreen.pipY - 1, BrowserScreen.pipX + BrowserScreen.pipW + 1, BrowserScreen.pipY + BrowserScreen.pipH + 1, color
+                    BrowserScreen.pipX - 1, BrowserScreen.pipY - 1, BrowserScreen.pipX + BrowserScreen.pipW + 1, BrowserScreen.pipY + BrowserScreen.pipH + 1, color
             );
             graphics.blit(
-               RenderPipelines.GUI_TEXTURED,
-               tab.browser.getTextureIdentifier(),
-               BrowserScreen.pipX,
-               BrowserScreen.pipY,
-               0.0F,
-               0.0F,
-               BrowserScreen.pipW,
-               BrowserScreen.pipH,
-               BrowserScreen.pipW,
-               BrowserScreen.pipH
+                    GuiPipeline.TEXTURED,
+                    tab.browser.getTextureIdentifier(),
+                    BrowserScreen.pipX,
+                    BrowserScreen.pipY,
+                    0.0F,
+                    0.0F,
+                    BrowserScreen.pipW,
+                    BrowserScreen.pipH,
+                    BrowserScreen.pipW,
+                    BrowserScreen.pipH
             );
          }
       }
@@ -135,10 +137,10 @@ public abstract class MixinScreen {
    @Unique
    private Component getMapping(String keyName) {
       return Arrays.stream(Minecraft.getInstance().options.keyMappings)
-         .filter(m -> m.getName().equals(keyName))
-         .findFirst()
-         .<Component>map(KeyMapping::getTranslatedKeyMessage)
-         .orElse(Component.literal("NONE"));
+              .filter(m -> m.getName().equals(keyName))
+              .findFirst()
+              .<Component>map(KeyMapping::getTranslatedKeyMessage)
+              .orElse(Component.literal("NONE"));
    }
 
    @Unique

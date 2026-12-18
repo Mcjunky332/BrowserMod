@@ -11,7 +11,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 public class BrowsermodMCEFClient implements ClientModInitializer {
@@ -24,13 +24,27 @@ public class BrowsermodMCEFClient implements ClientModInitializer {
 
    public void onInitializeClient() {
       LinkScreenListener.register();
+      // Zustand der linken Maustaste selbst verfolgen (26.4 nutzt kein GLFW mehr)
+      net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+         BrowserScreen.leftMouseDown = false;
+         net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.beforeMouseClick(screen).register((s, event) -> {
+            if (event.button() == 0) {
+               BrowserScreen.leftMouseDown = true;
+            }
+         });
+         net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.beforeMouseRelease(screen).register((s, event) -> {
+            if (event.button() == 0) {
+               BrowserScreen.leftMouseDown = false;
+            }
+         });
+      });
       Category category = Category.register(Identifier.fromNamespaceAndPath("browsermod", "browsermod"));
       keyToggleBrowser = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.browsermodmcef.toggle_browser", Type.KEYBOARD, 5, category));
       keyTogglePiP = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.browsermodmcef.toggle_pip", Type.KEYBOARD, 19, category));
       keyScrollUp = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.browsermodmcef.scroll_up", Type.KEYBOARD, 82, category));
       keyScrollDown = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.browsermodmcef.scroll_down", Type.KEYBOARD, 81, category));
-      HudElementRegistry.addLast(PIP_ID, (extractor, tickCounter) -> {
-         if (extractor instanceof GuiGraphicsExtractor && BrowserScreen.pipActive && Minecraft.getInstance().gui.screen() == null) {
+      HudElementRegistry.addLast(PIP_ID, (extractor) -> {
+         if (BrowserScreen.pipActive && Minecraft.getInstance().gui.screen() == null) {
             renderPiP(extractor);
          }
       });
@@ -77,19 +91,19 @@ public class BrowsermodMCEFClient implements ClientModInitializer {
          if (browser.isTextureReady()) {
             int color = BrowserScreen.pipInteracting ? -16711936 : -1;
             graphics.fill(
-               BrowserScreen.pipX - 1, BrowserScreen.pipY - 1, BrowserScreen.pipX + BrowserScreen.pipW + 1, BrowserScreen.pipY + BrowserScreen.pipH + 1, color
+                    BrowserScreen.pipX - 1, BrowserScreen.pipY - 1, BrowserScreen.pipX + BrowserScreen.pipW + 1, BrowserScreen.pipY + BrowserScreen.pipH + 1, color
             );
             graphics.blit(
-               RenderPipelines.GUI_TEXTURED,
-               browser.getTextureIdentifier(),
-               BrowserScreen.pipX,
-               BrowserScreen.pipY,
-               0.0F,
-               0.0F,
-               BrowserScreen.pipW,
-               BrowserScreen.pipH,
-               BrowserScreen.pipW,
-               BrowserScreen.pipH
+                    GuiPipeline.TEXTURED,
+                    browser.getTextureIdentifier(),
+                    BrowserScreen.pipX,
+                    BrowserScreen.pipY,
+                    0.0F,
+                    0.0F,
+                    BrowserScreen.pipW,
+                    BrowserScreen.pipH,
+                    BrowserScreen.pipW,
+                    BrowserScreen.pipH
             );
          }
       }

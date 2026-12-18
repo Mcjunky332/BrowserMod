@@ -14,7 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -33,6 +33,7 @@ public class BrowserScreen extends Screen {
    private int tabScrollOffset = 0;
    public static boolean pipActive = false;
    public static boolean pipInteracting = false;
+   public static boolean leftMouseDown = false;
    public static int pipX = 10;
    public static int pipY = 10;
    public static int pipW = 320;
@@ -82,10 +83,10 @@ public class BrowserScreen extends Screen {
 
       if (!this.isFullscreen) {
          this.addRenderableWidget(
-            Button.builder(Component.literal("✕"), b -> this.onClose())
-               .bounds(this.width - 25, 2, 20, 18)
-               .tooltip(Tooltip.create(Component.literal("Close browser")))
-               .build()
+                 Button.builder(Component.literal("✕"), b -> this.onClose())
+                         .bounds(this.width - 25, 2, 20, 18)
+                         .tooltip(Tooltip.create(Component.literal("Close browser")))
+                         .build()
          );
          int urlBarWidth = this.width - 108 - 75;
          this.urlBar = new EditBox(this.font, 88, 22, urlBarWidth, 20, Component.literal("URL"));
@@ -155,10 +156,10 @@ public class BrowserScreen extends Screen {
             }
          }).bounds(this.width - 45, 22, 20, 20).tooltip(Tooltip.create(Component.literal("Open URL in extern Browser"))).build());
          this.addRenderableWidget(
-            Button.builder(Component.literal("⛶"), b -> this.toggleFullscreen())
-               .bounds(this.width - 25, 22, 20, 20)
-               .tooltip(Tooltip.create(Component.literal("Open Fullscreen (Press F12 to exit Fullscreen)")))
-               .build()
+                 Button.builder(Component.literal("⛶"), b -> this.toggleFullscreen())
+                         .bounds(this.width - 25, 22, 20, 20)
+                         .tooltip(Tooltip.create(Component.literal("Open Fullscreen (Press F12 to exit Fullscreen)")))
+                         .build()
          );
          this.renderTabWidgets();
       }
@@ -224,11 +225,11 @@ public class BrowserScreen extends Screen {
       TabManager.BrowserTab currentTab = tabManager.getCurrent();
       if (currentTab != null && currentTab.browser != null) {
          currentTab.browser
-            .executeJavaScript(
-               "(function() {  var v = document.querySelector('video');  var forced = document.querySelector('.forced-fs');  if(forced && v) {    v.style.position = 'fixed';    v.style.top = '0'; v.style.left = '0';    v.style.width = '100vw'; v.style.height = '100vh';    v.style.zIndex = '999999';  }})();",
-               currentTab.browser.getURL(),
-               0
-            );
+                 .executeJavaScript(
+                         "(function() {  var v = document.querySelector('video');  var forced = document.querySelector('.forced-fs');  if(forced && v) {    v.style.position = 'fixed';    v.style.top = '0'; v.style.left = '0';    v.style.width = '100vw'; v.style.height = '100vh';    v.style.zIndex = '999999';  }})();",
+                         currentTab.browser.getURL(),
+                         0
+                 );
       }
 
       for (TabManager.BrowserTab tab : tabManager.tabs) {
@@ -253,7 +254,7 @@ public class BrowserScreen extends Screen {
       }
    }
 
-   public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partial) {
+   public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
       this.validateIndices();
       TabManager.BrowserTab currentTab = tabManager.getCurrent();
       if (currentTab != null && currentTab.browser != null) {
@@ -262,7 +263,7 @@ public class BrowserScreen extends Screen {
             guiGraphics.fill(0, 0, this.width, this.height, -16777216);
          } else {
             try {
-               this.extractBackground(guiGraphics, mouseX, mouseY, partial);
+               this.extractBackground(guiGraphics);
             } catch (Exception var10) {
                guiGraphics.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
             }
@@ -271,18 +272,18 @@ public class BrowserScreen extends Screen {
          if (currentBrowser.isTextureReady()) {
             Identifier tex = currentBrowser.getTextureIdentifier();
             if (this.isFullscreen) {
-               guiGraphics.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
+               guiGraphics.blit(GuiPipeline.TEXTURED, tex, 0, 0, 0.0F, 0.0F, this.width, this.height, this.width, this.height);
             } else {
                guiGraphics.blit(
-                  RenderPipelines.GUI_TEXTURED, tex, 20, 55, 0.0F, 0.0F, this.width - 40, this.height - 45 - 35, this.width - 40, this.height - 45 - 35
+                       GuiPipeline.TEXTURED, tex, 20, 55, 0.0F, 0.0F, this.width - 40, this.height - 45 - 35, this.width - 40, this.height - 45 - 35
                );
             }
          }
 
          if (this.isFullscreen && this.fullscreenMsgTimer > 0) {
             MutableComponent fsHint = Component.literal("Press ")
-               .append(Component.literal("F12").withStyle(ChatFormatting.YELLOW))
-               .append(" to exit Fullscreen");
+                    .append(Component.literal("F12").withStyle(ChatFormatting.YELLOW))
+                    .append(" to exit Fullscreen");
             int textWidth = this.font.width(fsHint);
             int xPos = this.width / 2 - textWidth / 2;
             guiGraphics.textWithBackdrop(this.font, fsHint, xPos, 20, textWidth, -1);
@@ -297,13 +298,13 @@ public class BrowserScreen extends Screen {
                   this.urlBar.setCursorPosition(0);
                }
 
-               this.urlBar.extractRenderState(guiGraphics, mouseX, mouseY, partial);
+               this.urlBar.extractRenderState(guiGraphics);
             }
 
-            super.extractRenderState(guiGraphics, mouseX, mouseY, partial);
+            super.extractRenderState(guiGraphics);
          }
       } else {
-         super.extractRenderState(guiGraphics, mouseX, mouseY, partial);
+         super.extractRenderState(guiGraphics);
       }
    }
 
