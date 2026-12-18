@@ -10,6 +10,10 @@ repositories {
 	mavenCentral()
 	maven { url = "https://libraries.minecraft.net/" }
 	maven { url = "https://keksuccino.github.io/maven/" }
+	exclusiveContent {
+		forRepository { maven { name = "Modrinth"; url = "https://api.modrinth.com/maven" } }
+		filter { includeGroup "maven.modrinth" }
+	}
 	maven {
 		name = "Terraformers"
 		url = "https://maven.terraformersmc.com/"
@@ -31,10 +35,10 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	// Rinku (Nachfolger von MCEF) - Version anpassen falls du eine andere nutzt
-	implementation "de.keksuccino:rinku-fabric:${project.rinku_version}"
-	// Alternative falls keksuccino.github.io nicht erreichbar ist:
-	// implementation "maven.modrinth:rinku:${project.rinku_version}-fabric"  (+ maven { url = "https://api.modrinth.com/maven" } in repositories)
+	// Rinku (Nachfolger von MCEF) ueber Modrinth-Maven (Version = Modrinth-Versionsnummer)
+	implementation "maven.modrinth:rinku:${project.rinku_version}-fabric"
+	// Alternative (falls die Version im Keksuccino-Maven vorhanden ist):
+	// implementation "de.keksuccino:rinku-fabric:${project.rinku_version}"
 	implementation("com.terraformersmc:modmenu:${project.modmenu_version}")
 }
 
